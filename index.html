@@ -73,6 +73,7 @@ html:not(.in):not(.stream) #login{display:grid}
 <h3 data-i="look"></h3><div id="opts"></div>
 <h3 data-i="tasks"></h3><div id="rowsBox"></div><button id="add" data-i="add"></button><br><span id="cnt"></span><br><button class="p" id="gen" data-i="gen"></button>
 <h3 data-i="act"></h3><button id="reset" data-i="reset"></button><button id="hideM" data-i="hide"></button><button id="out" data-i="out"></button>
+<button id="delRoom" style="background:#6b2f3c">Видалити віджет</button>
 <div id="err2" class="st er"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
@@ -118,7 +119,9 @@ if(!$('rowsBox').contains(a)){$('rowsBox').innerHTML='';(S.tasks||[]).forEach((t
 const sum=(S.tasks||[]).reduce((s,t)=>s+t.n,0);$('cnt').textContent=`${T[lang].assigned}: ${sum} / ${N()}`;$('cnt').className=sum===N()?'g':'a'}
 
 let last='';
-async function pull(){const {data}=await db.from('rooms').select('data').eq('name',room).maybeSingle();if(!data)return;
+async function pull(){const {data,error}=await db.from('rooms').select('data').eq('name',room).maybeSingle();if(error)return;
+ if(!data){$('board').innerHTML='';$('board').style.display='none';last='';if(!OBS&&S){S=null;$('err2').textContent='Кімнату видалено'}return}
+ $('board').style.display='';
  const j=JSON.stringify(data.data);if(j===last)return;last=j;S=Object.assign({},D,{tasks:[]},data.data);render();if(!OBS)ui()}
 function watch(){db.channel('r').on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'name=eq.'+room},pull).subscribe(pull);pull();setInterval(pull,15000)}
 function open_(){root.classList.add('in');history.replaceState(0,'','?room='+room);$('urlBox').value=location.href.split('?')[0]+'?room='+room+'&view=obs';menu(true);watch()}
@@ -135,6 +138,8 @@ $('add').onclick=()=>put({tasks:[...(S.tasks||[]),{t:'',n:1}]});
 $('gen').onclick=()=>{if(!confirm('Перемішати сітку? Прогрес скинеться.'))return;const a=[];(S.tasks||[]).forEach(t=>{for(let i=0;i<t.n&&t.t.trim();i++)a.push(t.t.trim())});
  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}prev=null;put({cells:Array.from({length:N()},(_,i)=>a[i]||''),done:{}})};
 $('reset').onclick=()=>confirm('Скинути прогрес?')&&put({done:{}});
+$('delRoom').onclick=async()=>{if(prompt('Віджет буде видалено назавжди. Щоб підтвердити, введіть назву кімнати:')!==room)return;
+ try{await call('delete_room');sessionStorage.removeItem('bingo:'+room);location.href=location.pathname}catch(e){fail(e)}};
 $('hideM').onclick=()=>menu(false);$('tab').onclick=()=>menu(true);
 addEventListener('keydown',e=>{if(e.code==='KeyH'&&!/INPUT/.test(e.target.tagName)&&root.classList.contains('in'))menu($('set').classList.contains('hide'))});
 document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;ui()});
