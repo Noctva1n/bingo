@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><title>Бінго віджет</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--board:rgba(20,22,31,.75);--open:#232736;--text:#f2f4ff;--done:#1d6b4a;--doneb:#43e6a0;--fs:22px;--r:5;--c:5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI Variable Display","Trebuchet MS",system-ui,sans-serif;color:var(--text)}
+html.stream,html.stream body{background:transparent}
+html.ctl body{background:radial-gradient(circle at 30% 20%,#1a1d2b,#0a0b11 70%)}
+
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;transition:right .3s ease,opacity 1.1s ease}
+html.ctl #wrap{opacity:1}
+html.ctl #wrap.m{right:360px}
+html.stream #wrap{pointer-events:none}
+
+#board{display:grid;grid-template-columns:repeat(var(--c),1fr);grid-template-rows:repeat(var(--r),1fr);gap:8px;padding:12px;border-radius:22px;aspect-ratio:var(--c)/var(--r);width:min(94%,calc(94vh*var(--c)/var(--r)),1100px);background:var(--board);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 18px 50px rgba(0,0,0,.45)}
+#board.gold{animation:gold 1.4s ease-in-out infinite alternate}
+@keyframes gold{from{box-shadow:inset 0 0 0 3px #ffd75e,0 0 30px #ffb02e}to{box-shadow:inset 0 0 0 4px #fff2b0,0 0 90px #ffc23a}}
+
+.cell{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;border-radius:14px;background:var(--open);font-size:var(--fs);font-weight:600;line-height:1.15;overflow:hidden;user-select:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);transition:background .25s,box-shadow .25s,transform .2s}
+html.ctl .cell{cursor:pointer}
+html.ctl .cell:hover{transform:scale(1.03)}
+html.stream .cell{pointer-events:none}
+.cell span{display:block;max-width:100%;overflow-wrap:anywhere;hyphens:auto}
+.cell.done{background:var(--done);box-shadow:inset 0 0 0 3px var(--doneb),0 0 18px var(--doneb)}
+.cell.done span{opacity:.85}
+.cell.done::after{content:"✓";position:absolute;top:4px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--doneb);color:#06251a;font-size:14px;font-weight:900;display:grid;place-items:center}
+.cell.pop{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+.cell.win{animation:win 1s ease 2}
+@keyframes win{0%,100%{transform:scale(1)}40%{transform:scale(1.1);box-shadow:0 0 0 4px var(--doneb),0 0 46px var(--doneb)}}
+
+/* sidebar */
+#set{position:fixed;top:0;right:0;bottom:0;width:360px;padding:14px;overflow:auto;background:rgba(14,15,22,.96);border-left:1px solid rgba(255,255,255,.12);box-shadow:-12px 0 40px rgba(0,0,0,.5);font-size:13px;transition:transform .3s ease;z-index:10}
+#set.hide{transform:translateX(100%)}
+#tab{position:fixed;top:10px;right:10px;z-index:11;width:34px;height:34px;border:0;border-radius:10px;background:#3b4270;color:#fff;font-size:17px;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
+#tab.vis{opacity:.55;pointer-events:auto}#tab.vis:hover{opacity:1}
+#set h3{margin:16px 0 8px;font-size:14px;color:#ffcf7a}
+#set label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}
+#set input,#set select{background:#1d2030;color:#fff;border:1px solid #3a3f58;border-radius:8px;padding:6px 8px;font:inherit;max-width:170px}
+#set input[type=color]{padding:0;width:44px;height:26px}
+#set input[type=range]{max-width:140px;padding:0}
+#set input[type=checkbox]{width:18px;height:18px;max-width:none;accent-color:#d9851a}
+#set button{margin:4px 4px 0 0;padding:7px 11px;border:0;border-radius:9px;background:#3b4270;color:#fff;font:600 13px inherit;cursor:pointer;transition:transform .15s,background .15s}
+#set button:hover{background:#4c5590;transform:translateY(-1px)}
+#set button.p{background:#d9851a}
+#top{display:flex;justify-content:space-between;align-items:center}
+#lang button{margin:0 0 0 4px!important;padding:5px 10px!important}
+#lang button.on{background:#d9851a!important}
+.st{margin-top:6px;font-size:12px;color:#aeb4d3}
+.ok{color:#5be3a1}.er{color:#ff7a7a}.wn{color:#ffcf7a}
+.tr{display:flex;gap:5px;margin:5px 0;align-items:center}
+.tr input[type=text]{flex:1;max-width:none;min-width:0}
+.tr input[type=number]{width:60px}
+.tr b{font-weight:600;color:#8e94b8}
+.tr button{margin:0!important;padding:6px 9px!important;background:#6b2f3c!important}
+#cnt{display:inline-block;padding:4px 10px;border-radius:99px;font-weight:700;margin:6px 0 4px}
+#cnt.g{background:#1d6b4a;color:#c6ffe6}#cnt.a{background:#7a5410;color:#ffe2a0}
+#urlBox{width:100%;max-width:none!important;margin-top:6px;font-size:11px}
+.hint{font-size:11px;color:#8e94b8;margin:2px 0 6px;line-height:1.35}
+#login{position:fixed;inset:0;display:none;place-content:center;gap:10px;width:300px;margin:auto}
+#login input,#login button{padding:10px;border-radius:9px;border:1px solid #3a3f58;background:#1d2030;color:#fff;font:inherit}
+#login button{cursor:pointer;background:#3b4270}
+html.stream #set,html.stream #tab,html:not(.in) #set,html:not(.in) #tab,html:not(.in):not(.stream) #wrap{display:none}
+html:not(.in):not(.stream) #login{display:grid}
+</style></head><body>
+<div id="login"><b>Бінго · керування</b>
+<input id="room" placeholder="Назва кімнати (латиницею)"><input id="pw" type="password" placeholder="Пароль">
+<button id="enter">Увійти</button><button id="make">Створити новий віджет</button><div id="err" class="st er"></div></div>
+<div id="wrap"><div id="board"></div></div><button id="tab">⚙</button>
+<div id="set">
+<div id="top"><b data-i="title"></b><span id="lang"><button data-l="ua">UA</button><button data-l="en">EN</button></span></div>
+<h3 data-i="obs"></h3><input id="urlBox" readonly><button id="copy" data-i="copy"></button>
+<h3 data-i="look"></h3><div id="opts"></div>
+<h3 data-i="tasks"></h3><div id="rowsBox"></div><button id="add" data-i="add"></button><br><span id="cnt"></span><br><button class="p" id="gen" data-i="gen"></button>
+<h3 data-i="act"></h3><button id="reset" data-i="reset"></button><button id="hideM" data-i="hide"></button><button id="out" data-i="out"></button>
+<div id="err2" class="st er"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script>
+/* ВСТАВТЕ СЮДИ ДАНІ ЗІ СВОГО SUPABASE-ПРОЄКТУ */
+const SUPABASE_URL="https://syqnrbhpjvwondsncjsi.supabase.co";
+const SUPABASE_KEY="sb_publishable_wr2JQ6qHMveXqIzkfONV4Q_SkWo3O38"; /* publishable або anon. НІКОЛИ не secret / service_role */
+
+const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),root=document.documentElement;
+const OBS=Q.get('view')==='obs';let room=(Q.get('room')||'').toLowerCase(),db,pass='',S,prev,lang='ua';
+root.classList.add(OBS?'stream':'ctl');
+const T={ua:{title:'Бінго',obs:'Посилання для OBS',copy:'Копіювати',look:'Сітка та вигляд',rows:'Рядки',cols:'Стовпці',fs:'Шрифт (px)',bo:'Прозорість дошки',cBoard:'Фон дошки',cOpen:'Відкрита клітинка',cText:'Колір тексту',cDone:'Виконана клітинка',cDoneB:'Рамка виконаної',mute:'Вимкнути звук',tasks:'Список завдань',add:'+ Додати завдання',assigned:'Призначено',gen:'Згенерувати й перемішати',act:'Дії',reset:'Скинути прогрес',hide:'Сховати меню (H)',out:'Вийти'},
+en:{title:'Bingo',obs:'OBS link',copy:'Copy',look:'Grid & appearance',rows:'Rows',cols:'Columns',fs:'Font size (px)',bo:'Board opacity',cBoard:'Board background',cOpen:'Open cell',cText:'Text color',cDone:'Completed cell',cDoneB:'Completed border',mute:'Mute sounds',tasks:'Task list',add:'+ Add task',assigned:'Assigned',gen:'Generate & Shuffle',act:'Actions',reset:'Reset progress',hide:'Hide menu (H)',out:'Log out'}};
+const D={rows:5,cols:5,fs:22,bo:75,cBoard:'#14161f',cOpen:'#232736',cText:'#f2f4ff',cDone:'#1d6b4a',cDoneB:'#43e6a0',mute:false,tasks:[1,2,3,4,5].map(i=>({t:'Завдання '+i,n:5}))};
+const OPT=[['rows','number',1,10],['cols','number',1,10],['fs','number',8,120],['bo','range',0,100],['cBoard','color'],['cOpen','color'],['cText','color'],['cDone','color'],['cDoneB','color'],['mute','checkbox']];
+const fail=e=>{$('err2').textContent='Не збережено: '+e.message};
+async function call(fn,args){const {data,error}=await db.rpc(fn,Object.assign({r:room,p:pass},args));if(error)throw error;return data}
+const act=(fn,args)=>call(fn,args).then(()=>{$('err2').textContent='';return pull()}).catch(fail);
+const put=patch=>act('patch_room',{patch});
+const N=()=>S.rows*S.cols,done=()=>Object.keys(S.done||{}).map(Number).filter(i=>i<N());
+
+let AC;function beep(list){if(S.mute)return;AC=AC||new AudioContext();AC.resume();list.forEach(([f,t])=>{const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;o.frequency.value=f;g.gain.setValueAtTime(.12,s);g.gain.exponentialRampToValueAtTime(.0001,s+.4);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+.45)})}
+const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+function render(){const r=root.style,d=done(),b=$('board');
+[['--board',rgba(S.cBoard,S.bo/100)],['--open',S.cOpen],['--text',S.cText],['--done',S.cDone],['--doneb',S.cDoneB],['--r',S.rows],['--c',S.cols]].forEach(x=>r.setProperty(...x));
+const added=prev?d.filter(i=>!prev.includes(i)):[],win=d.length===N();
+b.innerHTML='';b.classList.toggle('gold',win);
+for(let i=0;i<N();i++){const c=document.createElement('div');c.className='cell'+(d.includes(i)?' done':'');c.appendChild(document.createElement('span')).textContent=(S.cells||[])[i]||'';
+ if(!OBS)c.onclick=()=>act('set_cell',{i,v:!d.includes(i)});b.appendChild(c)}
+[...b.children].forEach((c,i)=>{let f=+S.fs;c.style.fontSize=f+'px';while(f>7&&(c.firstChild.offsetHeight>c.clientHeight-10||c.firstChild.scrollWidth>c.clientWidth-10))c.style.fontSize=--f+'px';
+ if(added.includes(i))c.classList.add(win?'win':'pop')});
+if(added.length)beep(win?[[523,0],[659,.2],[784,.4],[1047,.6]]:[[659,0],[880,.1]]);prev=d}
+
+function ui(){document.querySelectorAll('[data-i]').forEach(e=>e.textContent=T[lang][e.dataset.i]);
+document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
+const a=document.activeElement;
+$('opts').contains(a)&&a.type!=='checkbox'||($('opts').innerHTML='',OPT.forEach(([k,type,min,max])=>{const l=document.createElement('label'),s=document.createElement('span'),i=document.createElement('input');s.textContent=T[lang][k];i.type=type;if(max!=null){i.min=min;i.max=max}
+ if(type==='checkbox')i.checked=S[k];else i.value=S[k];
+ i.onchange=()=>put({[k]:type==='checkbox'?i.checked:type==='color'?i.value:Math.min(max,Math.max(min,+i.value||min))});l.append(s,i);$('opts').append(l)}));
+if(!$('rowsBox').contains(a)){$('rowsBox').innerHTML='';(S.tasks||[]).forEach((t,n)=>{const row=document.createElement('div');row.className='tr';
+ const x=document.createElement('input'),c=document.createElement('input'),del=document.createElement('button');x.type='text';x.value=t.t;c.type='number';c.min=0;c.value=t.n;del.textContent='✕';
+ const save=()=>put({tasks:S.tasks.map((t,j)=>j===n?{t:x.value,n:Math.max(0,+c.value||0)}:t)});x.onchange=c.onchange=save;
+ del.onclick=()=>put({tasks:S.tasks.filter((_,j)=>j!==n)});row.append(x,c,del);$('rowsBox').append(row)})}
+const sum=(S.tasks||[]).reduce((s,t)=>s+t.n,0);$('cnt').textContent=`${T[lang].assigned}: ${sum} / ${N()}`;$('cnt').className=sum===N()?'g':'a'}
+
+let last='';
+async function pull(){const {data}=await db.from('rooms').select('data').eq('name',room).maybeSingle();if(!data)return;
+ const j=JSON.stringify(data.data);if(j===last)return;last=j;S=Object.assign({},D,{tasks:[]},data.data);render();if(!OBS)ui()}
+function watch(){db.channel('r').on('postgres_changes',{event:'*',schema:'public',table:'rooms',filter:'name=eq.'+room},pull).subscribe(pull);pull();setInterval(pull,15000)}
+function open_(){root.classList.add('in');history.replaceState(0,'','?room='+room);$('urlBox').value=location.href.split('?')[0]+'?room='+room+'&view=obs';menu(true);watch()}
+const menu=o=>{$('set').classList.toggle('hide',!o);$('wrap').classList.toggle('m',o);$('tab').classList.toggle('vis',!o);setTimeout(()=>S&&render(),350)};
+async function login(create){const err=t=>$('err').textContent=t;room=$('room').value.trim().toLowerCase();pass=$('pw').value;
+ if(!/^[a-z0-9_-]{3,30}$/.test(room))return err('Назва: 3–30 символів a-z, 0-9, _ або -');
+ if(pass.length<8)return err('Пароль — щонайменше 8 символів');
+ try{if(create)await call('create_room',{d:D});else if(!await call('check_room'))return err('Невірний пароль або такої кімнати немає')}
+ catch(e){return err(e.code==='23505'?'Така кімната вже є':e.message)}
+ try{sessionStorage.setItem('bingo:'+room,pass)}catch(e){}open_()}
+$('room').value=room;$('enter').onclick=()=>login(false);$('make').onclick=()=>login(true);
+$('copy').onclick=()=>{$('urlBox').select();navigator.clipboard.writeText($('urlBox').value)};
+$('add').onclick=()=>put({tasks:[...(S.tasks||[]),{t:'',n:1}]});
+$('gen').onclick=()=>{if(!confirm('Перемішати сітку? Прогрес скинеться.'))return;const a=[];(S.tasks||[]).forEach(t=>{for(let i=0;i<t.n&&t.t.trim();i++)a.push(t.t.trim())});
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}prev=null;put({cells:Array.from({length:N()},(_,i)=>a[i]||''),done:{}})};
+$('reset').onclick=()=>confirm('Скинути прогрес?')&&put({done:{}});
+$('hideM').onclick=()=>menu(false);$('tab').onclick=()=>menu(true);
+addEventListener('keydown',e=>{if(e.code==='KeyH'&&!/INPUT/.test(e.target.tagName)&&root.classList.contains('in'))menu($('set').classList.contains('hide'))});
+document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;ui()});
+addEventListener('resize',()=>S&&render());
+$('out').onclick=()=>{try{sessionStorage.removeItem('bingo:'+room)}catch(e){}location.reload()};
+
+if(!SUPABASE_URL||!SUPABASE_KEY){$('err').textContent='Спочатку вставте дані Supabase в index.html'}else{
+ db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+ if(OBS)watch();else{try{pass=sessionStorage.getItem('bingo:'+room)||''}catch(e){}
+  if(room&&pass)call('check_room').then(ok=>ok&&open_()).catch(()=>{})}}
+</script></body></html>
